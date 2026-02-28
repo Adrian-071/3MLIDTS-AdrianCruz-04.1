@@ -6,6 +6,7 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -16,103 +17,93 @@ namespace _3MLIDTS_AdrianCruz_04._1
         public Form1()
         {
             InitializeComponent();
+          
         }
 
         private void btnGuardar_Click(object sender, EventArgs e)
         {
-            string nombre = txtNombre.Text;
-            string apellido = txtApellidos.Text;
-            string edad = txtEdad.Text;
-            string estatura = txtEstatura.Text;
-            string telefono = txtTelefono.Text;
+            
+            string nombre = txtNombre.Text.Trim();
+            string apellido = txtApellidos.Text.Trim();
+            string edad = txtEdad.Text.Trim();
+            string estatura = txtEstatura.Text.Trim();
+            string telefono = txtTelefono.Text.Trim();
             string genero = "";
 
-            if (rbMasculino.Checked)
-            {
-                genero = "Masculino";
-            }
-            else if (rbFemenino.Checked)
-            {
-                genero = "Femenino";
-            }
-            else if (rbNoDefinido.Checked)
-            {
-                genero = "No definido";      
-            }
+            if (rbMasculino.Checked) genero = "Masculino";
+            else if (rbFemenino.Checked) genero = "Femenino";
+            else if (rbNoDefinido.Checked) genero = "No definido";
 
-            if (string.IsNullOrWhiteSpace(nombre) || string.IsNullOrWhiteSpace(apellido))
+            
+            string errores = "";
+
+           
+            if (string.IsNullOrEmpty(nombre) || !Regex.IsMatch(nombre, @"^[a-zA-Z\s]+$") || nombre.Length < 2 || nombre.Length > 50)
+                errores += "Nombre inválido (solo letras, 2-50 caracteres)\n";
+
+            if (string.IsNullOrEmpty(apellido) || !Regex.IsMatch(apellido, @"^[a-zA-Z\s]+$") || apellido.Length < 2 || apellido.Length > 50)
+                errores += "Apellido inválido (solo letras, 2-50 caracteres)\n";
+
+            if (!int.TryParse(edad, out int edadNum) || edadNum <= 0 || edadNum > 120)
+                errores += "Edad inválida (1-120)\n";
+
+            if (!double.TryParse(estatura, out double estaturaNum) || estaturaNum < 0.5 || estaturaNum > 2.5)
+                errores += "Estatura inválida (0.5-2.5 metros)\n";
+
+            if (!Regex.IsMatch(telefono, @"^[1-9]\d{9}$") || Regex.IsMatch(telefono, @"^(\d)\1{9}$"))
+                errores += "Teléfono inválido (10 dígitos válidos, no repetidos)\n";
+
+            if (string.IsNullOrEmpty(genero))
+                errores += "Debe seleccionar un género\n";
+
+           
+            if (!string.IsNullOrEmpty(errores))
             {
-                MessageBox.Show("Por favor, complete bien los campos de nombre y apellido.",
-                    "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(errores, "Errores en el formulario", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 
-            if (!int.TryParse(edad, out int edadNum))
-            {
-                MessageBox.Show("La edad debe ser un número válido.",
-                    "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
+           
+            string datos = $"Nombres: {nombre}\r\n" +
+                           $"Apellidos: {apellido}\r\n" +
+                           $"Edad: {edad}\r\n" +
+                           $"Estatura: {estatura}\r\n" +
+                           $"Teléfono: {telefono}\r\n" +
+                           $"Género: {genero}";
 
-            if (!double.TryParse(estatura, out double estaturaNum))
-            {
-                MessageBox.Show("La estatura debe ser un número válido.",
-                    "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            string datos = ConstruirDatos(nombre, apellido, edad, estatura, telefono, genero);
-
- 
             string rutaArchivo = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-                "datos.txt"
+                "DatosRegistro.csv"
             );
 
-            try
+            using (StreamWriter escritor = new StreamWriter(rutaArchivo, true))
             {
-                bool archivoExiste = File.Exists(rutaArchivo);
-
-                using (StreamWriter escritor = new StreamWriter(rutaArchivo, true))
-                {
-                    if (archivoExiste)
-                    {
-                        escritor.WriteLine();
-                    }
-                    escritor.WriteLine(datos);
-                }
-
-                MessageBox.Show("Datos guardados correctamente:\r\n" + datos,
-                    "Información - Actividad 04", MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
-
-                System.Diagnostics.Process.Start("notepad.exe", rutaArchivo);
+                escritor.WriteLine($"{nombre},{apellido},{edad},{estatura},{telefono},{genero}");
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Error al guardar los datos: " + ex.Message,
-                    "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+
+            MessageBox.Show("Datos guardados correctamente:\r\n\r\n" + datos,
+                "Información - Actividad 04", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+         
+            txtNombre.Clear();
+            txtApellidos.Clear();
+            txtEdad.Clear();
+            txtEstatura.Clear();
+            txtTelefono.Clear();
+            rbMasculino.Checked = rbFemenino.Checked = rbNoDefinido.Checked = false;
         }
 
-        private string ConstruirDatos(string nombre, string apellido, string edad, string estatura, string telefono, string genero)
-        {
-            return $"Nombres: {nombre}\r\n" +
-                   $"Apellidos: {apellido}\r\n" +
-                   $"Edad: {edad}\r\n" +
-                   $"Estatura: {estatura}\r\n" +
-                   $"Teléfono: {telefono}\r\n" +
-                   $"Género: {genero}";
-        }
+        
 
         private void btnBorrar_Click(object sender, EventArgs e)
         {
-            txtNombre.Clear(); 
+            txtNombre.Clear();
             txtApellidos.Clear();
-            txtEdad.Clear(); txtEstatura.Clear();
-            txtTelefono.Clear(); 
-            rbMasculino.Checked = false;
-            rbFemenino.Checked = false;
+            txtEdad.Clear();
+            txtEstatura.Clear();
+            txtTelefono.Clear();
+            rbMasculino.Checked = rbFemenino.Checked = rbNoDefinido.Checked = false;
+
         }
     }
 
